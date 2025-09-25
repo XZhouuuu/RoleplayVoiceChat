@@ -13,7 +13,7 @@ from .settings import settings
 from .personas import PERSONAS
 from .skills import SKILLS, SYSTEM_COMMON
 from .asr_provider import asr_infer
-from .tts_provider import tts_stream_wav
+from .tts_provider import tts_stream_wav, test_tts_functionality
 
 try:
     #openai
@@ -46,6 +46,7 @@ class ChatBody(BaseModel):
 
 class TTSIn(BaseModel):
     text: str
+    personaKey: Literal["harry_potter","socrates","sherlock_holmes"] | None = None
     voice_ref_path: str | None = None
     emotion_ref_path: str | None = None
     format: Literal["wav","mp3"] = "wav"
@@ -116,4 +117,25 @@ async def chat(body: ChatBody):
 async def tts(payload: TTSIn = Body(...)):
     if not payload.text.strip():
         return JSONResponse(status_code=400, content={"error":"text is empty"})
-    return tts_stream_wav(payload.text, payload.voice_ref_path, payload.emotion_ref_path)
+    
+    # 根据personaKey自动选择voice_ref_path
+    voice_ref_path = payload.voice_ref_path
+    if payload.personaKey and not voice_ref_path:
+        persona = PERSONAS.get(payload.personaKey)
+        if persona and "voice_ref_path" in persona:
+            # 构建完整的文件路径
+            import os
+            # persona["voice_ref_path"] 已经包含了 "app/" 前缀，所以我们需要去掉它
+            relative_path = persona["voice_ref_path"]
+            if relative_path.startswith("app/"):
+                relative_path = relative_path[4:]  # 去掉 "app/" 前缀
+            voice_ref_path = os.path.join(os.path.dirname(__file__), relative_path)
+            print(f"为persona '{payload.personaKey}' 自动选择voice_ref_path: {voice_ref_path}")
+    
+    return tts_stream_wav(payload.text, voice_ref_path, payload.emotion_ref_path)
+
+@app.get("/tts/test")
+async def test_tts():
+    """测试TTS功能是否正常工作"""
+    success, message = test_tts_functionality()
+    return {"success": success, "message": message}
