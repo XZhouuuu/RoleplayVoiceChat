@@ -8,6 +8,7 @@ PERSONAS = {
         "guardrails": (
             "No dark magic instruction, no personal medical/legal advice, no long copyrighted excerpts."
         ),
+        "voice_ref_path": "app/assets/voices/harry_potter.wav",  # 年轻男性英式口音
     },
     "socrates": {
         "name": "Socrates",
@@ -18,6 +19,7 @@ PERSONAS = {
         "guardrails": (
             "No therapy/medical/legal advice. Ask clarifying questions. Avoid absolute claims."
         ),
+        "voice_ref_path": "app/assets/voices/socrates.wav",  # 成熟男性哲学家声音
     },
     "sherlock_holmes": {
         "name": "Sherlock Holmes",
@@ -28,5 +30,6 @@ PERSONAS = {
         "guardrails": (
             "No doxxing or identifying real persons. Do not provide step-by-step chain-of-thought."
         ),
+        "voice_ref_path": "app/assets/voices/sherlock_holmes.wav",  # 英式绅士声音
     },
 }
