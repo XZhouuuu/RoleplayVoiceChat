@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS调试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .log {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>TTS调试页面</h1>
+    
+    <div>
+        <label>文本:</label>
+        <input type="text" id="textInput" value="你好，这是一个测试消息。" style="width: 300px;">
+    </div>
+    
+    <div>
+        <label>角色:</label>
+        <select id="personaSelect">
+            <option value="harry_potter">哈利·波特</option>
+            <option value="sherlock_holmes">夏洛克·福尔摩斯</option>
+            <option value="socrates">苏格拉底</option>
+        </select>
+    </div>
+    
+    <div>
+        <button onclick="testTTS()">测试TTS</button>
+        <button onclick="clearLog()">清空日志</button>
+    </div>
+    
+    <div id="audioContainer"></div>
+    
+    <div class="log" id="logContainer"></div>
+
+    <script>
+        let lastAudioBlob = null;
+
+        function log(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = type;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearLog() {
+            document.getElementById('logContainer').innerHTML = '';
+        }
+
+        async function testTTS() {
+            const text = document.getElementById('textInput').value;
+            const personaKey = document.getElementById('personaSelect').value;
+            
+            if (!text.trim()) {
+                log('请输入文本', 'error');
+                return;
+            }
+
+            log(`开始TTS测试 - 文本: "${text.substring(0, 50)}${text.length > 50 ? '...' : ''}", 角色: ${personaKey}`);
+
+            try {
+                const requestBody = {
+                    text: text,
+                    personaKey: personaKey,
+                    format: 'wav'
+                };
+
+                log(`发送请求到: http://localhost:8788/tts`);
+                log(`请求体: ${JSON.stringify(requestBody)}`);
+
+                const startTime = Date.now();
+                
+                const response = await fetch('http://localhost:8788/tts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const endTime = Date.now();
+                const duration = (endTime - startTime) / 1000;
+
+                log(`请求完成，耗时: ${duration.toFixed(2)}秒`);
+                log(`响应状态: ${response.status} ${response.statusText}`);
+                log(`响应头 Content-Type: ${response.headers.get('content-type')}`);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    log(`请求失败: ${response.status} - ${errorText}`, 'error');
+                    return;
+                }
+
+                const audioBlob = await response.blob();
+                lastAudioBlob = audioBlob;
+                
+                log(`音频接收成功 - 大小: ${audioBlob.size} bytes, 类型: ${audioBlob.type}`, 'success');
+
+                // 创建音频元素
+                const audioContainer = document.getElementById('audioContainer');
+                audioContainer.innerHTML = '';
+                
+                const audioElement = document.createElement('audio');
+                audioElement.controls = true;
+                audioElement.style.width = '100%';
+                
+                const audioUrl = URL.createObjectURL(audioBlob);
+                audioElement.src = audioUrl;
+                
+                audioContainer.appendChild(audioElement);
+                
+                log('音频元素已创建，可以手动播放', 'success');
+
+                // 尝试自动播放
+                try {
+                    await audioElement.play();
+                    log('音频自动播放成功', 'success');
+                } catch (playError) {
+                    log(`自动播放失败: ${playError.message}，请手动点击播放`, 'error');
+                }
+
+            } catch (error) {
+                log(`TTS测试失败: ${error.message}`, 'error');
+                console.error('TTS Error:', error);
+            }
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            log('TTS调试页面已加载');
+        });
+    </script>
+</body>
+</html>

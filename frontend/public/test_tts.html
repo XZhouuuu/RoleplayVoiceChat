@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS功能测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        #log {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>前端TTS功能测试</h1>
+    
+    <div class="section">
+        <h2>直接API测试</h2>
+        <input type="text" id="testText" value="你好，这是一个测试。" style="width: 300px;">
+        <select id="testPersona">
+            <option value="">无角色</option>
+            <option value="harry_potter">Harry Potter</option>
+            <option value="socrates">Socrates</option>
+            <option value="sherlock_holmes">Sherlock Holmes</option>
+        </select>
+        <button onclick="testDirectAPI()">测试直接API</button>
+        <button onclick="testFrontendAPI()">测试前端API</button>
+        <button onclick="playLastAudio()" id="playBtn" disabled>播放音频</button>
+    </div>
+    
+    <div class="section">
+        <h2>日志</h2>
+        <button onclick="clearLog()">清空日志</button>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        let lastAudioBlob = null;
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            logDiv.innerHTML += `<span class="${className}">[${timestamp}] ${message}</span>\n`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // 测试直接API调用
+        async function testDirectAPI() {
+            const text = document.getElementById('testText').value;
+            const personaKey = document.getElementById('testPersona').value;
+            
+            if (!text.trim()) {
+                log('请输入要合成的文本', 'error');
+                return;
+            }
+
+            log(`开始直接API测试: "${text}" (角色: ${personaKey || '无'})`);
+
+            try {
+                const requestBody = { 
+                    text,
+                    format: 'wav'
+                };
+                if (personaKey) {
+                    requestBody.personaKey = personaKey;
+                }
+
+                log(`发送请求到: http://localhost:8788/tts`);
+                log(`请求体: ${JSON.stringify(requestBody)}`);
+
+                const response = await fetch('http://localhost:8788/tts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                log(`响应状态: ${response.status} ${response.statusText}`);
+                log(`响应头: ${JSON.stringify(Object.fromEntries(response.headers.entries()))}`);
+
+                if (response.ok) {
+                    const audioBlob = await response.blob();
+                    lastAudioBlob = audioBlob;
+                    log(`直接API成功！音频大小: ${audioBlob.size} bytes`, 'success');
+                    document.getElementById('playBtn').disabled = false;
+                } else {
+                    const errorText = await response.text();
+                    log(`直接API失败: ${response.status} - ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log(`直接API请求错误: ${error.message}`, 'error');
+                console.error('Direct API Error:', error);
+            }
+        }
+
+        // 测试前端API调用（模拟前端代码）
+        async function testFrontendAPI() {
+            const text = document.getElementById('testText').value;
+            const personaKey = document.getElementById('testPersona').value;
+            
+            if (!text.trim()) {
+                log('请输入要合成的文本', 'error');
+                return;
+            }
+
+            log(`开始前端API测试: "${text}" (角色: ${personaKey || '无'})`);
+
+            try {
+                // 模拟前端的textToSpeech函数
+                const API_BASE_URL = 'http://localhost:8788';
+                
+                const requestBody = {
+                    text,
+                    format: 'wav'
+                };
+
+                if (personaKey) {
+                    requestBody.personaKey = personaKey;
+                }
+
+                log(`前端API请求开始:`, 'info');
+                log(`URL: ${API_BASE_URL}/tts`);
+                log(`请求体: ${JSON.stringify(requestBody)}`);
+
+                // 使用axios风格的请求（模拟前端）
+                const response = await fetch(`${API_BASE_URL}/tts`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
+                    timeout: 30000
+                });
+
+                log(`前端API响应状态: ${response.status} ${response.statusText}`);
+
+                if (response.ok) {
+                    const audioBlob = await response.blob();
+                    lastAudioBlob = audioBlob;
+                    log(`前端API成功！音频大小: ${audioBlob.size} bytes`, 'success');
+                    document.getElementById('playBtn').disabled = false;
+                } else {
+                    const errorText = await response.text();
+                    log(`前端API失败: ${response.status} - ${errorText}`, 'error');
+                }
+            } catch (error) {
+                log(`前端API请求错误: ${error.message}`, 'error');
+                console.error('Frontend API Error:', error);
+            }
+        }
+
+        function playLastAudio() {
+            if (!lastAudioBlob) {
+                log('没有可播放的音频', 'error');
+                return;
+            }
+
+            try {
+                const audioUrl = URL.createObjectURL(lastAudioBlob);
+                const audio = new Audio(audioUrl);
+                
+                audio.onloadstart = () => log('开始加载音频...');
+                audio.oncanplay = () => log('音频可以播放');
+                audio.onplay = () => log('开始播放音频', 'success');
+                audio.onended = () => {
+                    log('音频播放完成', 'success');
+                    URL.revokeObjectURL(audioUrl);
+                };
+                audio.onerror = (e) => log(`音频播放错误: ${e.message}`, 'error');
+
+                audio.play();
+            } catch (error) {
+                log(`播放音频失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 页面加载完成后的初始化
+        window.onload = function() {
+            log('TTS测试页面加载完成');
+            log('后端服务器: http://localhost:8788');
+            log('前端应用: http://localhost:3000');
+        };
+    </script>
+</body>
+</html>
