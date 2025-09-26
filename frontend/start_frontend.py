@@ -26,13 +26,13 @@ def check_node():
 def check_npm():
     """检查npm是否可用"""
     try:
-        result = subprocess.run(['npm', '--version'], capture_output=True, text=True)
+        result = subprocess.run(['npm.cmd', '--version'], capture_output=True, text=True)
         if result.returncode == 0:
             print(f"✓ npm版本: {result.stdout.strip()}")
             return True
     except FileNotFoundError:
         pass
-    
+
     print("❌ 未找到npm")
     return False
 
@@ -40,7 +40,7 @@ def install_dependencies():
     """安装依赖"""
     print("📦 安装前端依赖...")
     try:
-        subprocess.run(['npm', 'install'], check=True)
+        subprocess.run(['npm.cmd', 'install'], check=True)
         print("✓ 依赖安装完成")
         return True
     except subprocess.CalledProcessError as e:
@@ -54,8 +54,8 @@ def start_dev_server():
         # 设置环境变量
         env = os.environ.copy()
         env['BROWSER'] = 'none'  # 不自动打开浏览器
-        
-        subprocess.run(['npm', 'start'], env=env)
+
+        subprocess.run(['npm.cmd', 'start'], env=env)
     except KeyboardInterrupt:
         print("\n👋 前端服务器已停止")
     except subprocess.CalledProcessError as e:
