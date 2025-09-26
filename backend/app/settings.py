@@ -1,5 +1,7 @@
 from pydantic_settings import BaseSettings
+from dotenv import load_dotenv
 
+load_dotenv()
 
 class Settings(BaseSettings):
     OPENAI_API_KEY: str
@@ -21,5 +23,5 @@ class Settings(BaseSettings):
         env_file = ".env"
         env_file_encoding = "utf-8"
 
-#settings = Settings(_env_file=".env", _env_file_encoding="utf-8")
-settings = Settings()
+settings = Settings(_env_file=".env", _env_file_encoding="utf-8")
+# settings = Settings()
