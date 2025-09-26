@@ -26,6 +26,9 @@ share/python-wheels/
 *.egg
 MANIFEST
 backend/third_party/index-tts
+frontend/node_modules
+.idea
+# backend/requirements_full.txt
 
 # PyInstaller
 #  Usually these files are written by a python script from a template
