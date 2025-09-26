@@ -8,8 +8,14 @@ import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { speechToText, sendChatMessage, textToSpeech } from '../services/api';
 import { Message, Persona, Skill, PERSONAS, SKILLS } from '../types';
 
+// 为每个角色维护独立的聊天记录
+type PersonaChatHistory = {
+  [key: string]: Message[];
+};
+
 export const ChatInterface: React.FC = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
+  // 为每个角色维护独立的聊天记录
+  const [personaChatHistory, setPersonaChatHistory] = useState<PersonaChatHistory>({});
   const [inputText, setInputText] = useState('');
   const [selectedPersona, setSelectedPersona] = useState<Persona>(PERSONAS[0]);
   const [selectedSkill, setSelectedSkill] = useState<Skill>(SKILLS[0]);
@@ -22,13 +28,18 @@ export const ChatInterface: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { playAudio, stopAudio, isPlaying } = useAudioPlayer();
 
+  // 获取当前角色的消息列表
+  const getCurrentMessages = (): Message[] => {
+    return personaChatHistory[selectedPersona.key] || [];
+  };
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [personaChatHistory, selectedPersona.key]);
 
   const addMessage = (content: string, role: 'user' | 'assistant', audioBlob?: Blob) => {
     const newMessage: Message = {
@@ -38,7 +49,13 @@ export const ChatInterface: React.FC = () => {
       timestamp: Date.now(),
       audioBlob
     };
-    setMessages(prev => [...prev, newMessage]);
+    
+    // 为当前角色添加消息
+    setPersonaChatHistory(prev => ({
+      ...prev,
+      [selectedPersona.key]: [...(prev[selectedPersona.key] || []), newMessage]
+    }));
+    
     return newMessage;
   };
 
@@ -55,10 +72,11 @@ export const ChatInterface: React.FC = () => {
 
       // 发送到后端
       setLoadingMessage('AI正在思考回复...');
+      const currentMessages = getCurrentMessages();
       const response = await sendChatMessage({
         personaKey: selectedPersona.key,
         skillId: selectedSkill.id,
-        history: messages.map(msg => ({
+        history: currentMessages.map(msg => ({
           id: msg.id,
           role: msg.role,
           content: msg.content,
@@ -99,10 +117,11 @@ export const ChatInterface: React.FC = () => {
 
       // 检查messages状态
       setTimeout(() => {
+        const currentMessages = getCurrentMessages();
         console.log('检查messages状态:', {
-          messagesCount: messages.length,
-          lastMessage: messages[messages.length - 1],
-          lastMessageHasAudio: !!messages[messages.length - 1]?.audioBlob
+          messagesCount: currentMessages.length,
+          lastMessage: currentMessages[currentMessages.length - 1],
+          lastMessageHasAudio: !!currentMessages[currentMessages.length - 1]?.audioBlob
         });
       }, 100);
 
@@ -173,8 +192,19 @@ export const ChatInterface: React.FC = () => {
     }
   }, [isPlaying, currentPlayingMessageId]);
 
+  // 监听角色切换，清除播放状态和错误信息
+  useEffect(() => {
+    stopAudio();
+    setCurrentPlayingMessageId(null);
+    setError(null);
+  }, [selectedPersona.key, stopAudio]);
+
   const clearChat = () => {
-    setMessages([]);
+    // 只清空当前角色的聊天记录
+    setPersonaChatHistory(prev => ({
+      ...prev,
+      [selectedPersona.key]: []
+    }));
     setError(null);
     stopAudio();
     setCurrentPlayingMessageId(null);
@@ -244,14 +274,14 @@ export const ChatInterface: React.FC = () => {
             </div>
             <div className="flex items-center space-x-2">
               <MessageCircle className="w-5 h-5 text-gray-400" />
-              <span className="text-sm text-gray-500">{messages.length} 条消息</span>
+              <span className="text-sm text-gray-500">{getCurrentMessages().length} 条消息</span>
             </div>
           </div>
         </div>
 
         {/* 消息区域 */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {messages.length === 0 ? (
+          {getCurrentMessages().length === 0 ? (
             <div className="text-center py-12">
               <div className={`w-16 h-16 bg-gradient-to-r ${selectedPersona.color} rounded-full flex items-center justify-center text-white text-2xl mx-auto mb-4`}>
                 {selectedPersona.avatar}
@@ -265,7 +295,7 @@ export const ChatInterface: React.FC = () => {
               </p>
             </div>
           ) : (
-            messages.map((message) => (
+            getCurrentMessages().map((message) => (
               <ChatMessage
                 key={message.id}
                 message={message}

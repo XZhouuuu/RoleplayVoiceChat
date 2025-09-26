@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 const API_BASE_URL = process.env.NODE_ENV === 'production' 
-  ? 'http://localhost:8788' 
-  : 'http://localhost:8788';
+  ? 'http://localhost:8787' 
+  : 'http://localhost:8787';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     # ASR (FunASR)
     ASR_LANG: str = "zh" 
     ASR_MODEL_NAME: str = "paraformer-zh" 
+    PUNC_MODEL_NAME: str = "ct-punc"
 
     # TTS (IndexTTS)
     INDEXTTS_CFG: str = "checkpoints/config.yaml"
