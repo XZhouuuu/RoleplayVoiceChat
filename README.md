@@ -112,7 +112,13 @@ cd frontend
 npm install
 ```
 
-3. 启动开发服务器：
+3. 配置环境变量：
+```bash
+cp .env.template .env
+# 编辑 .env 文件，配置OpenAI API密钥等
+```
+
+4. 启动开发服务器：
 ```bash
 npm start
 ```
