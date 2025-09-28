@@ -140,6 +140,7 @@ PORT=8787
 # TTS配置
 TTS_MODEL_PATH=checkpoints/config.yaml
 ```
+若后端服务启动失败，可能是因为缺少必要的环境变量或配置错误。请检查 `.env` 文件中的配置是否正确。
 
 ### 前端配置
 
@@ -154,6 +155,8 @@ DANGEROUSLY_DISABLE_HOST_CHECK=true
 WDS_SOCKET_HOST=localhost
 WDS_SOCKET_PORT=3000
 ```
+
+若前端启动后提示连接后端失败，可能是因为后端服务未启动或配置错误。请确保后端服务已启动，且 `frontend/src/services/api.ts` 中的 `API_BASE_URL` 配置正确。
 
 ## 📁 项目结构
 
